@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚡ Neon Tic-Tac-Toe Deluxe ⚡</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Animated background particles */
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: rgba(255,255,255,0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float 6s infinite ease-in-out;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) translateX(0); opacity:0; }
+  50% { transform: translateY(-80vh) translateX(20vw); opacity:1; }
+}
+
+/* Container */
+.container {
+  backdrop-filter: blur(10px);
+  background: rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.2);
+  text-align: center;
+  position: relative;
+  z-index: 10;
+}
+
+h1 {
+  font-size: 2.5rem;
+  text-shadow: 0 0 20px #fff, 0 0 40px #f0f, 0 0 60px #0ff;
+  margin-bottom: 1rem;
+  animation: glow 2s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { text-shadow: 0 0 10px #fff, 0 0 20px #f0f, 0 0 30px #0ff; }
+  to { text-shadow: 0 0 20px #fff, 0 0 40px #f0f, 0 0 80px #0ff; }
+}
+
+/* Scoreboard */
+.scoreboard {
+  display: flex;
+  justify-content: space-around;
+  margin: 1rem 0;
+  font-size: 1.2rem;
+}
+.score { 
+  padding: 0.5rem 1rem;
+  background: rgba(0,0,0,0.3);
+  border-radius: 10px;
+  min-width: 100px;
+}
+
+/* Status */
+#status {
+  font-size: 1.3rem;
+  margin: 1rem 0;
+  min-height: 2rem;
+  text-shadow: 0 0 10px rgba(255,255,255,0.8);
+}
+
+/* Board */
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, 120px);
+  grid-template-rows: repeat(3, 120px);
+  gap: 10px;
+  margin: 1.5rem auto;
+  perspective: 1000px;
+}
+
+.cell {
+  background: linear-gradient(145deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05));
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 15px;
+  font-size: 3rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  position: relative;
+  overflow: hidden;
+}
+
+.cell:hover {
+  transform: scale(1.05) rotateZ(2deg);
+  box-shadow: 0 0 30px rgba(255,255,255,0.5);
+  border-color: #0ff;
+}
+
+.cell.x { 
+  color: #00ff41; 
+  text-shadow: 0 0 20px #00ff41;
+  animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+.cell.o { 
+  color: #ff00ff; 
+  text-shadow: 0 0 20px #ff00ff;
+  animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0) rotate(180deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.cell.win {
+  animation: winPulse 0.6s ease-in-out infinite;
+  background: rgba(255,215,0,0.3);
+}
+@keyframes winPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 20px gold; }
+  50% { transform: scale(1.1); box-shadow: 0 0 40px gold; }
+}
+
+/* Buttons */
+.controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+button {
+  padding: 0.7rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.5);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+button:hover {
+  background: rgba(255,255,255,0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+button:active { transform: translateY(0); }
+
+.toggle { font-size: 0.9rem; padding: 0.5rem 1rem; }
+
+/* Confetti on win */
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: gold;
+  top: -10px;
+  animation: confettiFall 3s linear;
+  pointer-events: none;
+}
+@keyframes confettiFall {
+  to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Animated particles -->
+<script>
+for(let i=0; i<30; i++){
+  let p = document.createElement('div');
+  p.className='particle';
+  p.style.left = Math.random()*100 + '%';
+  p.style.animationDelay = Math.random()*6 + 's';
+  document.body.appendChild(p);
+}
+</script>
+
+<div class="container">
+  <h1>⚡ NEON TIC-TAC-TOE ⚡</h1>
+  
+  <div class="scoreboard">
+    <div class="score">YOU: <span id="playerScore">0</span></div>
+    <div class="score">AI: <span id="aiScore">0</span></div>
+    <div class="score">DRAWS: <span id="drawScore">0</span></div>
+  </div>
+
+  <div id="status">Your move (X)</div>
+
+  <div id="board"></div>
+
+  <div class="controls">
+    <button id="resetBtn">🔄 Reset</button>
+    <button id="newGameBtn">🎮 New Game</button>
+    <button class="toggle" id="soundToggle">🔊 Sound ON</button>
+    <button class="toggle" id="modeToggle">🤖 AI Mode</button>
+  </div>
+</div>
+
+<script>
+/* ============================================
+   GAME STATE
+   ============================================ */
+let board = Array(9).fill(null);
+let turn = 'X'; // X = player, O = AI
+let gameOver = false;
+let aiMode = true;
+let soundOn = true;
+
+let scores = {player:0, ai:0, draw:0};
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const resetBtn = document.getElementById('resetBtn');
+const newGameBtn = document.getElementById('newGameBtn');
+const soundToggle = document.getElementById('soundToggle');
+const modeToggle = document.getElementById('modeToggle');
+
+/* ============================================
+   SOUNDS (beep synthesis)
+   ============================================ */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, duration) {
+  if(!soundOn) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+/* ============================================
+   RENDER BOARD
+   ============================================ */
+function render() {
+  boardEl.innerHTML = '';
+  board.forEach((mark, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.idx = i;
+    if(mark === 'X') { cell.textContent='X'; cell.classList.add('x'); }
+    if(mark === 'O') { cell.textContent='O'; cell.classList.add('o'); }
+    cell.addEventListener('click', onCellClick);
+    boardEl.appendChild(cell);
+  });
+}
+
+/* ============================================
+   CELL CLICK
+   ============================================ */
+function onCellClick(e) {
+  const idx = +e.target.dataset.idx;
+  if(gameOver || board[idx]) return;
+  if(aiMode && turn === 'O') return; // AI's turn
+
+  board[idx] = turn;
+  playTone(400, 0.1);
+  if(checkWin(turn)) return endGame(turn);
+  if(board.every(v => v)) return endGame(null);
+  
+  turn = turn === 'X' ? 'O' : 'X';
+  updateStatus();
+  render();
+
+  if(aiMode && turn === 'O') {
+    setTimeout(aiMove, 600);
+  }
+}
+
+/* ============================================
+   AI MOVE (Minimax)
+   ============================================ */
+function aiMove() {
+  const move = minimax(board, 'O').index;
+  board[move] = 'O';
+  playTone(600, 0.1);
+  if(checkWin('O')) return endGame('O');
+  if(board.every(v => v)) return endGame(null);
+  turn = 'X';
+  updateStatus();
+  render();
+}
+
+function minimax(newBoard, player) {
+  const availSpots = newBoard.map((v,i) => v === null ? i : null).filter(v => v !== null);
+  
+  if(checkWin('X', newBoard)) return {score: -10};
+  if(checkWin('O', newBoard)) return {score: 10};
+  if(availSpots.length === 0) return {score: 0};
+
+  const moves = [];
+  for(let i of availSpots) {
+    const move = {index: i};
+    newBoard[i] = player;
+    const result = minimax(newBoard, player === 'O' ? 'X' : 'O');
+    move.score = result.score;
+    newBoard[i] = null;
+    moves.push(move);
+  }
+
+  let bestMove;
+  if(player === 'O') {
+    let best = -Infinity;
+    for(let m of moves) if(m.score > best) { best = m.score; bestMove = m; }
+  } else {
+    let best = Infinity;
+    for(let m of moves) if(m.score < best) { best = m.score; bestMove = m; }
+  }
+  return bestMove;
+}
+
+/* ============================================
+   WIN DETECTION
+   ============================================ */
+const winPatterns = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+function checkWin(player, testBoard = board) {
+  return winPatterns.some(p => p.every(i => testBoard[i] === player));
+}
+
+/* ============================================
+   END GAME
+   ============================================ */
+function endGame(winner) {
+  gameOver = true;
+  if(winner === 'X') {
+    statusEl.textContent = '🎉 YOU WIN! 🎉';
+    scores.player++;
+    playTone(800, 0.5);
+    launchConfetti();
+  } else if(winner === 'O') {
+    statusEl.textContent = '🤖 AI WINS!';
+    scores.ai++;
+    playTone(200, 0.5);
+  } else {
+    statusEl.textContent = '🤝 DRAW!';
+    scores.draw++;
+    playTone(400, 0.3);
+  }
+  highlightWin(winner);
+  updateScores();
+  render();
+}
+
+function highlightWin(player) {
+  if(!player) return;
+  const pattern = winPatterns.find(p => p.every(i => board[i] === player));
+  if(pattern) {
+    const cells = boardEl.querySelectorAll('.cell');
+    pattern.forEach(i => cells[i].classList.add('win'));
+  }
+}
+
+function launchConfetti() {
+  for(let i=0; i<50; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random()*100 + '%';
+      c.style.background = ['#ff0','#f0f','#0ff','#0f0'][Math.floor(Math.random()*4)];
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3000);
+    }, i*30);
+  }
+}
+
+/* ============================================
+   RESET & NEW GAME
+   ============================================ */
+function resetGame() {
+  board = Array(9).fill(null);
+  turn = 'X';
+  gameOver = false;
+  updateStatus();
+  render();
+}
+
+function newGame() {
+  resetGame();
+  scores = {player:0, ai:0, draw:0};
+  updateScores();
+}
+
+function updateStatus() {
+  if(gameOver) return;
+  statusEl.textContent = turn === 'X' ? 'Your move (X)' : 'AI thinking...';
+}
+
+function updateScores() {
+  document.getElementById('playerScore').textContent = scores.player;
+  document.getElementById('aiScore').textContent = scores.ai;
+  document.getElementById('drawScore').textContent = scores.draw;
+}
+
+/* ============================================
+   TOGGLES
+   ============================================ */
+soundToggle.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundToggle.textContent = soundOn ? '🔊 Sound ON' : '🔇 Sound OFF';
+});
+
+modeToggle.addEventListener('click', () => {
+  aiMode = !aiMode;
+  modeToggle.textContent = aiMode ? '🤖 AI Mode' : '👥 2-Player';
+  newGame();
+});
+
+resetBtn.addEventListener('click', resetGame);
+newGameBtn.addEventListener('click', newGame);
+
+/* ============================================
+   INIT
+   ============================================ */
+render();
+updateStatus();
+</script>
+
+</body>
+</html>
